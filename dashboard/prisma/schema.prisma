@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Your Clean Models
+model matches {
+  id               Int       @id @default(autoincrement())
+  api_fixture_id   Int?      @unique
+  league           String    @default("Premier League") @db.VarChar(50)
+  home_team_id     Int?
+  away_team_id     Int?
+  start_time       DateTime? @db.Timestamp(6)
+  league_id        Int?
+  status           String?   @db.VarChar(20)
+  odds             Json?     @default("{}")
+
+  // --- NEW ADVANCED STATS ---
+  home_shots       Int       @default(0)
+  away_shots       Int       @default(0)
+  home_corners     Int       @default(0)
+  away_corners     Int       @default(0)
+  // --------------------------
+
+  full_time_stats  Json?     @default("{}")
+  first_half_stats Json?     @default("{}")
+  
+  // Clean Relation Names
+  away_team        teams?    @relation("matches_away_team_idToteams", fields: [away_team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  home_team        teams?    @relation("matches_home_team_idToteams", fields: [home_team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  
+  tips             tips[]
+}
+
+model teams {
+  id           Int       @id @default(autoincrement())
+  name         String?   @db.VarChar(100)
+  api_id       Int?      @unique
+  away_matches matches[] @relation("matches_away_team_idToteams")
+  home_matches matches[] @relation("matches_home_team_idToteams")
+}
+
+model tips {
+  id               Int       @id @default(autoincrement())
+  match_id         Int?
+  market_type      String?   @db.VarChar(50)
+  period           String?   @db.VarChar(20)
+  selection        String?   @db.VarChar(50)
+  probability      Float?
+  odds_at_creation Float?
+  result           String?   @default("PENDING") @db.VarChar(20)
+  created_at       DateTime? @default(now()) @db.Timestamp(6)
+  matches          matches?  @relation(fields: [match_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
